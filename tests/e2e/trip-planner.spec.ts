@@ -313,6 +313,11 @@ test("V26/V29: creates trips via the form, saves stops, and opens each card inde
   await expect(page.getByText("Nincs ilyen állapotú utazás.")).toBeVisible();
   await tripFilters.getByRole("button", { name: "Összes utazás 2" }).click();
   await expect(cards.getByRole("link", { name: /program/ })).toHaveCount(2);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const firstCard = cards.getByRole("article").first();
+  expect((await firstCard.boundingBox())?.width).toBeGreaterThanOrEqual(400);
+  expect((await firstCard.locator(":scope > div").first().boundingBox())?.height).toBeGreaterThanOrEqual(250);
+  await page.setViewportSize({ width: 390, height: 844 });
   await renamedTrip.click();
   await expect(rows.first()).toContainText("Széchenyi tér");
   await expect(lodgingField).toHaveValue(guesthouse.name);
