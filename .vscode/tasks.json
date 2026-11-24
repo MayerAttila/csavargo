@@ -15,7 +15,7 @@
     },
     {
       "label": "Run backend + frontend",
-      "dependsOn": ["Run backend", "Run frontend"],
+      "dependsOn": ["Run backend", "Run frontend", "Run email preview"],
       "dependsOrder": "parallel",
       "problemMatcher": []
     },
@@ -37,6 +37,19 @@
         "reveal": "always",
         "panel": "dedicated"
       }
+    },
+    {
+      "label": "Run email preview",
+      "type": "shell",
+      "command": "pnpm email:dev",
+      "options": { "cwd": "${workspaceFolder}/csavargo-api" },
+      "windows": {
+        "options": {
+          "env": { "Path": "${env:Path};${env:LOCALAPPDATA}\\pnpm" }
+        }
+      },
+      "problemMatcher": [],
+      "presentation": { "reveal": "always", "panel": "dedicated" }
     },
     {
       "label": "Run frontend",

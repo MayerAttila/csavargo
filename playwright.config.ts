@@ -25,6 +25,6 @@ export default defineConfig({
     { command: "pnpm --dir csavargo-api db:deploy && pnpm --dir csavargo-api build && pnpm --dir csavargo-api start",
       url: "http://127.0.0.1:3101/health", env: { ...commonEnv, NODE_ENV: "test" }, timeout: 120000, reuseExistingServer: false },
     { command: "pnpm --dir csavargo-web build && pnpm --dir csavargo-web start --port 3100",
-      url: "http://localhost:3100", env: { API_INTERNAL_URL: "http://127.0.0.1:3101" }, timeout: 180000, reuseExistingServer: false },
+      url: "http://localhost:3100", env: { API_INTERNAL_URL: "http://127.0.0.1:3101", NEXT_PUBLIC_MAPBOX_TOKEN: "pk.playwright" }, timeout: 180000, reuseExistingServer: false },
   ],
 });

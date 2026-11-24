@@ -51,6 +51,10 @@ A visszaállítás minden korábbi munkamenetet érvénytelenít.
 A fejlesztői levelek a [Mailpit postaládában](http://localhost:8025) jelennek meg; nem mennek külső címzettekhez.
 Az SMTP a `127.0.0.1:1025` címen érhető el. A böngésző az `/api` útvonalon, a frontenddel azonos originen hívja a Fastify API-t.
 
+A VS Code **Run backend + frontend** feladata elindítja a [React Email előnézetet](http://localhost:3002) is.
+Külön indítható a **Run email preview** feladattal vagy a `pnpm --dir csavargo-api email:dev` paranccsal.
+Az útitársjelölés e-mailje új jelöléskor kerül a Mailpitbe.
+
 Windows alatt, ha a helyi natív PostgreSQL-klaszter már inicializálva van a `.local/postgres` könyvtárban,
 a gép újraindítása után a fő repository gyökeréből így indítható újra:
 

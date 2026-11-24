@@ -13,7 +13,11 @@ I.me: `GET /api/me` → `{user:{id,name,email,emailVerified}}`; unauthenticated 
 I.web: `/belepes`, `/regisztracio`, `/elfelejtett-jelszo`, `/uj-jelszo`, `/email-megerosites`, `/attekintes`.
 I.env: public auth origin; private backend URL; DB URL; auth secret; SMTP/Resend sender.
 I.map: `/terkep`; MapPoint `{id,label,coordinates:[longitude,latitude],address?,source?}`; controlled MapCanvas + camera commands; public `NEXT_PUBLIC_MAPBOX_TOKEN`.
-I.trip: `/utazasok`; one destination + inclusive calendar date range + ordered MapPoint lists by date; page memory only.
+I.trip: `/utazasok` list; `/utazasok/uj` create; `/utazasok/:slug` planner; `GET/POST /api/trips`, `GET/PUT /api/trips/:slug` → account trips.
+I.trip-edit: card edit → `/utazasok/:slug/szerkesztes`; versioned name, destination, date update.
+I.companions: `/utitarsak`; `GET/POST /api/companions`, `POST /api/companions/:id/accept`, `DELETE /api/companions/:id`.
+I.trip-invitations: owner `/utazasok/:slug/meghivasok`; recipient inbox on `/utazasok`; accepted read-only `/utazasok/megosztott/:id`; `/api/trips/:slug/invitations` & `/api/trip-invitations`.
+I.cover: `GET /api/trips/:slug/cover` → owner-only `{cover}`; Wikimedia thumbnail + creator + license + source, or null.
 
 ## §V
 V1: Fastify guard checks DB session; unverified users allowed; expired/revoked sessions rejected.
@@ -40,7 +44,19 @@ V21: missing token → configuration state; public pk token only; invalid token/
 V22: map host retains full panel width/height after vendor `.mapboxgl-map` class; desktop/mobile browser geometry >0; CSS-layer precedence cannot collapse host.
 V23: selected place shows only provider-backed rating/hours/relative price/contact; missing → Hungarian no-data; safe HTTP(S) links; no invented prices/current-open state; sample lookup exact name + ≤500m, name/city query + proximity; cancel stale lookup; metadata memory-only.
 V24: map POI hit → named place selection + optional `onPlaceSelect`; custom point only on background; Standard `poi` target/legacy satellite POI layers; preserve feature coordinates; stable ids + existing-place reuse; map-place metadata match ≤100m; hover cursor + listeners disposed.
-V25: protected trip planner → inclusive valid date range; active-date points only; explicit add from search or POI; same place ≤1/date; manual reorder/remove; range edits preserve overlap + confirm dropping populated dates; destination change preserves stops; reload clears draft.
+V25: protected trip planner → inclusive valid date range; active-date points only; explicit add from search or POI; same place ≤1/date; manual reorder/remove; range edits preserve overlap + confirm dropping populated dates; destination change preserves stops; reload restores saved snapshot.
+V26: daily stops reorder via drag handle or keyboard; list + marker numbers follow order; stop name toggles shared place details; map POI metadata loads on demand.
+V27: trip category search uses current bounds + canonical Mapbox IDs; stale requests ignored; numbered stops stay visible; discovery adds only by explicit action; selected card shares provider-backed details with daily list.
+V28: plan read/write ! session owner; explicit save + version check; stale different snapshot → conflict; identical retry succeeds; save only place identity, coordinates, address, locality + calendar/order; live metadata memory-only.
+V29: ∀ account → multiple trips; per-owner stable unique slug; create retry idempotent; version scoped to trip; additive migration preserves old plan + order; foreign slug → 404.
+V30: trip cover lookup by name + proximity; Wikimedia Commons thumbnails from `thumb.wikimedia.org` & `upload.wikimedia.org`; credit + license visible; misses/errors → location pin; bounded destination cache; no paid API.
+V31: one optional lodging field on planner; map pick temporarily forces lodging filter, then restores prior filter; versioned save/reload/replace/remove; mapped lodging → dedicated marker + focus; development-only manual entry saves name + optional check-in/out without coordinates; daily stops/order/count independent; empty field keeps 8-day selector visible at 1440×900 & 390×844.
+V32: new-trip destination selection displays canonical place label in field position; search reopens via change action; cancel preserves place; lodging field belongs to planner.
+V33: trip metadata edited from list; planner edits lodging + daily stops; metadata save preserves slug, lodging & in-range stops; dropping populated dates requires confirmation.
+V34: exact email request, rate-limited per account; one relationship per account pair; recipient-only accept; participant-only list/remove; acceptance appears for both; all registered accounts eligible.
+V35: new companion request sends one React Email notification; retries/duplicates do not resend; delivery failure preserves request; inbox link resumes after login; VS Code starts local preview.
+V36: owner invites accepted companions only; one invitation per trip + recipient; recipient-only accept/read; owner revoke or recipient decline/leave removes access; invite email once per creation; accepted recipient uses same card + read-only planner; trip companion count = accepted invitations; owner-only plan writes.
+V37: trip card planner link includes trip name + day/program counts; separate owner badge opens trip invitation dialog; picker lists eligible companions, disabled when empty.
 
 ## §T
 id|status|task|cites
@@ -62,6 +78,11 @@ T14|x|reusable map/search + protected explorer + tests/docs; leave uncommitted; 
 T15|x|inline selected-place metadata + lazy sample matching; 68 tests + lint/types + live desktop/mobile; leave uncommitted|V5,V13,V20,V23,I.map
 T16|x|native POI click selection before custom-point fallback; dedupe/enrich; 70 tests + lint/types + live browser; leave uncommitted|V19,V20,V23,V24,I.map
 T17|x|trip planner destination + calendar range + daily map/list; 74 unit + 5 browser tests; leave uncommitted|V5,V12,V16,V17,V19,V20,V21,V24,V25,I.trip,I.map
+T18|x|sortable daily stops + inline place details; 76 unit + 6 browser tests; leave uncommitted|V19,V23,V25,V26,I.trip,I.map
+T19|x|trip category shortcuts + full catalog + selected place details; 81 unit + 6 browser tests; leave uncommitted|V19,V20,V21,V23,V25,V26,V27,I.trip,I.map
+T20|x|account trip persistence + additive migration; reload/owner/conflict verified; leave uncommitted|V6,V12,V25,V28,I.trip
+T21|x|trip list, creation and slug planner; legacy migration + multi-trip browser flow verified; leave uncommitted|V6,V12,V25,V28,V29,I.trip
+T22|x|add companion requests + accepted list|V6,V12,V34,I.companions
 
 ## §B
 id|date|cause|fix
@@ -84,3 +105,7 @@ B15|2026-11-12|unlayered Mapbox CSS overrode Tailwind absolute positioning; map 
 B16|2026-11-12|full postal sample query suppressed exact POI suggestion|name + city/proximity; exact name + distance guard; V23
 B17|2026-11-12|all map clicks invoked custom-point callback; basemap POIs never queried|POI hit-test before background handler; V24
 B18|2026-11-12|undeclared transitive GeoJSON types + modulo on in-range longitude affected POI tests|runtime geometry validation + preserve in-range coordinates; V24
+B19|2026-11-18|Commons thumbnail allowlist missed thumb.wikimedia.org|validate both Wikimedia image origins; V30
+B20|2026-11-18|lodging row pushed final day outside desktop viewport|compact vertical day buttons + lodging padding; preserve viewport test; V31
+B21|2026-11-18|moving card link to CTA removed name + counts from link content|keep card content in link + sibling owner badge; V37
+B22|2026-11-18|generated lodging coordinates array passed directly to map point comparison|restore map tuple before comparison; V31

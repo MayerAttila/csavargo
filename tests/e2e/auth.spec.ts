@@ -1,19 +1,10 @@
 import { test, expect, type APIRequestContext } from "@playwright/test";
 import { randomUUID } from "node:crypto";
+import { readMail } from "./mailpit";
 
 async function mailLink(request: APIRequestContext, email: string, subject: string, kind: "verification" | "reset") {
-  const inbox = process.env.MAILPIT_URL ?? "http://127.0.0.1:8025";
-  let messageId = "";
-  await expect.poll(async () => {
-    const result = await request.get(`${inbox}/api/v1/messages`);
-    const data = await result.json();
-    const message = data.messages.find((item: { ID: string; Subject: string; To: { Address: string }[] }) =>
-      item.Subject.includes(subject) && item.To.some((to) => to.Address === email));
-    messageId = message?.ID ?? "";
-    return !!messageId;
-  }, { timeout: 15000 }).toBe(true);
-  const response = await request.get(`${inbox}/api/v1/message/${messageId}`);
-  const message = await response.json();
+  const message = await readMail(request, email, subject);
+  expect(message.HTML).toContain(`/images/email-${kind === "verification" ? "verify" : "reset"}.jpg`);
   const links = String(message.Text).match(/https?:\/\/[^\s<>]+/g) ?? [];
   const link = links.find((url) => url.includes(kind === "verification" ? "/verify-email?" : "/reset-password/"));
   expect(link).toBeTruthy();
