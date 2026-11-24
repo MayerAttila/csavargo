@@ -11,7 +11,8 @@
           "env": { "Path": "${env:Path};${env:LOCALAPPDATA}\\pnpm" }
         }
       },
-      "problemMatcher": []
+      "problemMatcher": [],
+      "presentation": { "reveal": "silent", "panel": "dedicated" }
     },
     {
       "label": "Run backend + frontend",
@@ -21,11 +22,10 @@
     },
     {
       "label": "Run backend",
-      "dependsOn": ["Start local services"],
       "type": "shell",
-      "command": "pnpm dev",
+      "command": "pnpm dev:backend",
       "options": {
-        "cwd": "${workspaceFolder}/csavargo-api"
+        "cwd": "${workspaceFolder}"
       },
       "windows": {
         "options": {
@@ -35,8 +35,19 @@
       "problemMatcher": [],
       "presentation": {
         "reveal": "always",
-        "panel": "dedicated"
+        "focus": true,
+        "panel": "dedicated",
+        "group": "csavargo-dev"
       }
+    },
+    {
+      "label": "Backend napló",
+      "type": "process",
+      "command": "node",
+      "args": ["scripts/dev-backend.mjs", "--logs-only"],
+      "options": { "cwd": "${workspaceFolder}" },
+      "problemMatcher": [],
+      "presentation": { "reveal": "always", "focus": true, "panel": "dedicated" }
     },
     {
       "label": "Run email preview",
@@ -49,7 +60,7 @@
         }
       },
       "problemMatcher": [],
-      "presentation": { "reveal": "always", "panel": "dedicated" }
+      "presentation": { "reveal": "silent", "panel": "dedicated" }
     },
     {
       "label": "Run frontend",
@@ -66,7 +77,8 @@
       "problemMatcher": [],
       "presentation": {
         "reveal": "always",
-        "panel": "dedicated"
+        "panel": "dedicated",
+        "group": "csavargo-dev"
       }
     }
   ]

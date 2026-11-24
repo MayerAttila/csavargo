@@ -9,7 +9,7 @@ Same-origin proxy. Mailpit dev; Resend production. Existing UserProfile data pre
 
 ## §I
 I.auth: `/api/auth/*` → Better Auth client/server contract.
-I.me: `GET /api/me` → `{user:{id,name,email,emailVerified}}`; unauthenticated → 401.
+I.me: `GET /api/me` → `{user:{id,name,email,emailVerified,image?}}`; unauthenticated → 401.
 I.web: `/belepes`, `/regisztracio`, `/elfelejtett-jelszo`, `/uj-jelszo`, `/email-megerosites`, `/attekintes`.
 I.env: public auth origin; private backend URL; DB URL; auth secret; SMTP/Resend sender.
 I.map: `/terkep`; MapPoint `{id,label,coordinates:[longitude,latitude],address?,source?}`; controlled MapCanvas + camera commands; public `NEXT_PUBLIC_MAPBOX_TOKEN`.
@@ -34,9 +34,9 @@ V11: login/signup confirms fresh session before full `/attekintes` navigation; l
 V12: `(public)`/`(protected)` groups preserve URLs; protected layout + private-data pages require server session; memoization scoped to server request.
 V13: one app-wide React Hot Toast; shared success/error/loading/promise API; automatic safe query/mutation/page errors; form validation/outcomes toast-only + aria-invalid; navigation success notice one-shot/static code only; blocked storage never blocks navigation.
 V14: auth errors use known safe codes + HTTP status + operation-specific Hungarian fallback; origin/name/unavailable failures have machine codes; internal server messages never displayed.
-V15: root/VS Code development startup ensures DB + SMTP availability and migrations before backend; service startup idempotent.
+V15: root/VS Code development startup ensures DB + SMTP availability and migrations before new backend; service startup idempotent; VS Code backend terminal shows setup or follows running API.
 V16: shared Input type selects native type/icon/floating label/autocomplete; name → text; accessible label floats on focus/value; password toggle preserves value/no submit; native props/ref forwarded; errors toast-only; reduced-motion honored.
-V17: sidebar only inside protected shell; desktop rail expands on hover/focus and can pin; mobile modal traps focus/closes Escape/navigation/desktop resize; inactive future routes never navigate; logout clears private queries; theme controls deterministic before hydration.
+V17: sidebar only inside protected shell; desktop rail expands on hover/keyboard focus, collapses on navigation selection; mobile modal traps focus/closes Escape/navigation/desktop resize; inactive future routes never navigate; logout clears private queries; theme controls deterministic before hydration.
 V18: `/terkep` protected; reusable map independent of auth/demo/business storage; points memory-only; Budapest zoom11 + 3 manual fixtures; reset restores fixtures/view.
 V19: Mapbox client-only; one instance/mount; listeners/markers/observer disposed; style/theme changes preserve camera/points; resize follows container; 2D; attribution visible.
 V20: Search Box suggest/retrieve ≥3 chars, 350ms debounce, ≤5 results, hu, per-session UUID; abort/stale responses ignored; no persistent search data; safe Hungarian errors; geolocation explicit opt-in.
@@ -57,6 +57,7 @@ V34: exact email request, rate-limited per account; one relationship per account
 V35: new companion request sends one React Email notification; retries/duplicates do not resend; delivery failure preserves request; inbox link resumes after login; VS Code starts local preview.
 V36: owner invites accepted companions only; one invitation per trip + recipient; recipient-only accept/read; owner revoke or recipient decline/leave removes access; invite email once per creation; accepted recipient uses same card + read-only planner; trip companion count = accepted invitations; owner-only plan writes.
 V37: trip card planner link includes trip name + day/program counts; separate owner badge opens trip invitation dialog; picker lists eligible companions, disabled when empty.
+V38: Supabase avatar GET → missing for HTTP 404 or HTTP 400 + `NoSuchKey` + embedded 404; other failures propagate.
 
 ## §T
 id|status|task|cites
@@ -109,3 +110,6 @@ B19|2026-11-18|Commons thumbnail allowlist missed thumb.wikimedia.org|validate b
 B20|2026-11-18|lodging row pushed final day outside desktop viewport|compact vertical day buttons + lodging padding; preserve viewport test; V31
 B21|2026-11-18|moving card link to CTA removed name + counts from link content|keep card content in link + sibling owner badge; V37
 B22|2026-11-18|generated lodging coordinates array passed directly to map point comparison|restore map tuple before comparison; V31
+B23|2026-11-24|desktop sidebar stayed expanded after link selection due to hover/focus|collapse on navigation, restore hover/keyboard expansion; V17
+B24|2026-11-24|live Supabase missing object returned HTTP 400 with embedded 404|normalize `NoSuchKey` envelope; V38
+B25|2026-11-24|VS Code backend terminal waited behind separate prep task|run prep or follow active API inside backend terminal; V15

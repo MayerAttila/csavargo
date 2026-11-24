@@ -2,6 +2,7 @@
   "name": "csavargo",
   "private": true,
   "scripts": {
+    "dev:backend": "node scripts/dev-backend.mjs && pnpm dev:prepare && pnpm --dir csavargo-api dev",
     "dev": "pnpm dev:prepare && concurrently --kill-others --names api,web \"pnpm --dir csavargo-api dev\" \"pnpm --dir csavargo-web dev\"",
     "dev:services": "node scripts/dev-services.mjs",
     "dev:prepare": "pnpm dev:services && pnpm --dir csavargo-api db:deploy",
