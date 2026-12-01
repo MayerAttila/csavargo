@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./fixtures";
 import { readMail } from "./mailpit";
 
 test("registered accounts can receive email, reject, withdraw, accept and remove companion requests", async ({ page, browser, baseURL, request }) => {

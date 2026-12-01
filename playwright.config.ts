@@ -11,6 +11,7 @@ const commonEnv = {
   WEB_ORIGIN: "http://localhost:3100",
   HOST: "127.0.0.1",
   PORT: "3101",
+  GEOAPIFY_SEARCH_ENABLED: "false",
   MAIL_PROVIDER: "smtp",
   SMTP_HOST: "127.0.0.1",
   SMTP_PORT: process.env.SMTP_PORT ?? "1025",
@@ -25,6 +26,6 @@ export default defineConfig({
     { command: "pnpm --dir csavargo-api db:deploy && pnpm --dir csavargo-api build && pnpm --dir csavargo-api start",
       url: "http://127.0.0.1:3101/health", env: { ...commonEnv, NODE_ENV: "test" }, timeout: 120000, reuseExistingServer: false },
     { command: "pnpm --dir csavargo-web build && pnpm --dir csavargo-web start --port 3100",
-      url: "http://localhost:3100", env: { API_INTERNAL_URL: "http://127.0.0.1:3101", NEXT_PUBLIC_MAPBOX_TOKEN: "pk.playwright" }, timeout: 180000, reuseExistingServer: false },
+      url: "http://localhost:3100", env: { API_INTERNAL_URL: "http://127.0.0.1:3101", NEXT_PUBLIC_GEOAPIFY_MAP_KEY: "playwright-key", MAP_RENDER_ENABLED: "true" }, timeout: 180000, reuseExistingServer: false },
   ],
 });

@@ -12,12 +12,13 @@ I.auth: `/api/auth/*` → Better Auth client/server contract.
 I.me: `GET /api/me` → `{user:{id,name,email,emailVerified,image?}}`; unauthenticated → 401.
 I.web: `/belepes`, `/regisztracio`, `/elfelejtett-jelszo`, `/uj-jelszo`, `/email-megerosites`, `/attekintes`.
 I.env: public auth origin; private backend URL; DB URL; auth secret; SMTP/Resend sender.
-I.map: `/terkep`; MapPoint `{id,label,coordinates:[longitude,latitude],address?,source?}`; controlled MapCanvas + camera commands; public `NEXT_PUBLIC_MAPBOX_TOKEN`.
+I.map: `/terkep`; MapPoint `{id,label,coordinates:[longitude,latitude],address?,source?}`; controlled MapCanvas + camera commands; public `NEXT_PUBLIC_GEOAPIFY_MAP_KEY`.
 I.trip: `/utazasok` list; `/utazasok/uj` create; `/utazasok/:slug` planner; `GET/POST /api/trips`, `GET/PUT /api/trips/:slug` → account trips.
 I.trip-edit: card edit → `/utazasok/:slug/szerkesztes`; versioned name, destination, date update.
 I.companions: `/utitarsak`; `GET/POST /api/companions`, `POST /api/companions/:id/accept`, `DELETE /api/companions/:id`.
 I.trip-invitations: owner `/utazasok/:slug/meghivasok`; recipient inbox on `/utazasok`; accepted read-only `/utazasok/megosztott/:id`; `/api/trips/:slug/invitations` & `/api/trip-invitations`.
 I.cover: `GET /api/trips/:slug/cover` → owner-only `{cover}`; Wikimedia thumbnail + creator + license + source, or null.
+I.map-search: authenticated POST `/api/maps/{suggest,retrieve,category,categories}`; OpenAPI contract; runtime search and map switches.
 
 ## §V
 V1: Fastify guard checks DB session; unverified users allowed; expired/revoked sessions rejected.
@@ -38,15 +39,15 @@ V15: root/VS Code development startup ensures DB + SMTP availability and migrati
 V16: shared Input type selects native type/icon/floating label/autocomplete; name → text; accessible label floats on focus/value; password toggle preserves value/no submit; native props/ref forwarded; errors toast-only; reduced-motion honored.
 V17: sidebar only inside protected shell; desktop rail expands on hover/keyboard focus, collapses on navigation selection; mobile modal traps focus/closes Escape/navigation/desktop resize; inactive future routes never navigate; logout clears private queries; theme controls deterministic before hydration.
 V18: `/terkep` protected; reusable map independent of auth/demo/business storage; points memory-only; Budapest zoom11 + 3 manual fixtures; reset restores fixtures/view.
-V19: Mapbox client-only; one instance/mount; listeners/markers/observer disposed; style/theme changes preserve camera/points; resize follows container; 2D; attribution visible.
-V20: Search Box suggest/retrieve ≥3 chars, 350ms debounce, ≤5 results, hu, per-session UUID; abort/stale responses ignored; no persistent search data; safe Hungarian errors; geolocation explicit opt-in.
-V21: missing token → configuration state; public pk token only; invalid token/network/limit/WebGL → safe distinct toast + retry; keyboard search/markers; responsive place panel.
-V22: map host retains full panel width/height after vendor `.mapboxgl-map` class; desktop/mobile browser geometry >0; CSS-layer precedence cannot collapse host.
+V19: MapLibre client-only; one instance/mount; same-origin bundled worker loads before GeoJSON style renders in Chromium; listeners/markers/observer disposed; style/theme changes preserve camera/points; resize follows container; 2D; attribution visible.
+V20: Geoapify autocomplete/details ≥3 chars, 500ms debounce, ≤5 results, hu, per-session UUID; abort/stale responses ignored; transient responses memory-only; safe Hungarian errors; geolocation explicit opt-in.
+V21: missing map key → configuration state; separate browser/server keys; invalid token/network/limit/WebGL → safe distinct toast + retry; keyboard search/markers; responsive place panel.
+V22: map host retains full panel width/height after vendor `.maplibregl-map` class; desktop/mobile browser geometry >0; CSS-layer precedence cannot collapse host.
 V23: selected place shows only provider-backed rating/hours/relative price/contact; missing → Hungarian no-data; safe HTTP(S) links; no invented prices/current-open state; sample lookup exact name + ≤500m, name/city query + proximity; cancel stale lookup; metadata memory-only.
-V24: map POI hit → named place selection + optional `onPlaceSelect`; custom point only on background; Standard `poi` target/legacy satellite POI layers; preserve feature coordinates; stable ids + existing-place reuse; map-place metadata match ≤100m; hover cursor + listeners disposed.
+V24: default basemap keeps priority vector POI labels at city overview in both themes; map POI hit → named place selection + optional `onPlaceSelect`; custom point only on background; preserve feature coordinates; stable ids + existing-place reuse; map-place metadata match ≤100m; hover cursor + listeners disposed.
 V25: protected trip planner → inclusive valid date range; active-date points only; explicit add from search or POI; same place ≤1/date; manual reorder/remove; range edits preserve overlap + confirm dropping populated dates; destination change preserves stops; reload restores saved snapshot.
-V26: daily stops reorder via drag handle or keyboard; list + marker numbers follow order; stop name toggles shared place details; map POI metadata loads on demand.
-V27: trip category search uses current bounds + canonical Mapbox IDs; stale requests ignored; numbered stops stay visible; discovery adds only by explicit action; selected card shares provider-backed details with daily list.
+V26: daily stops reorder via drag handle or keyboard; list + marker numbers follow order; expanding a stop loads details once per page; map POI preview loads on explicit request; no match distinct from error.
+V27: trip category filters match vector POI class/subclass in place; original sprites/labels; detail zoom when needed; Összes restores original rules; numbered stops + fit current day; POI add explicit; selected card shares details with daily list.
 V28: plan read/write ! session owner; explicit save + version check; stale different snapshot → conflict; identical retry succeeds; save only place identity, coordinates, address, locality + calendar/order; live metadata memory-only.
 V29: ∀ account → multiple trips; per-owner stable unique slug; create retry idempotent; version scoped to trip; additive migration preserves old plan + order; foreign slug → 404.
 V30: trip cover lookup by name + proximity; Wikimedia Commons thumbnails from `thumb.wikimedia.org` & `upload.wikimedia.org`; credit + license visible; misses/errors → location pin; bounded destination cache; no paid API.
@@ -58,6 +59,9 @@ V35: new companion request sends one React Email notification; retries/duplicate
 V36: owner invites accepted companions only; one invitation per trip + recipient; recipient-only accept/read; owner revoke or recipient decline/leave removes access; invite email once per creation; accepted recipient uses same card + read-only planner; trip companion count = accepted invitations; owner-only plan writes.
 V37: trip card planner link includes trip name + day/program counts; separate owner badge opens trip invitation dialog; picker lists eligible companions, disabled when empty.
 V38: Supabase avatar GET → missing for HTTP 404 or HTTP 400 + `NoSuchKey` + embedded 404; other failures propagate.
+V39: category/camera/day changes → zero Places API requests; place metadata → expand daily stop or explicit load; hidden map → no initial load, reuse after first visibility.
+V40: authenticated Geoapify proxy ! atomic shared rate + daily credit budget before dispatch; upstream 429 → shared cooldown; quota config fail closed; existing plans readable.
+V41: Geoapify/OSM attribution visible; counters/logs exclude queries, positions & access keys; rollout via provider fixtures. Legacy Mapbox storage rights separate.
 
 ## §T
 id|status|task|cites
@@ -84,6 +88,8 @@ T19|x|trip category shortcuts + full catalog + selected place details; 81 unit +
 T20|x|account trip persistence + additive migration; reload/owner/conflict verified; leave uncommitted|V6,V12,V25,V28,I.trip
 T21|x|trip list, creation and slug planner; legacy migration + multi-trip browser flow verified; leave uncommitted|V6,V12,V25,V28,V29,I.trip
 T22|x|add companion requests + accepted list|V6,V12,V34,I.companions
+T23|x|implement Mapbox request reduction, quota proxy, verification & rollout guide|V19,V20,V23,V27,V28,V39,V40,V41,I.map,I.map-search
+T24|x|switch map rendering & search to MapLibre + Geoapify; preserve saved trips|V19,V20,V21,V22,V24,V27,V28,V39,V40,V41,I.map,I.map-search
 
 ## §B
 id|date|cause|fix
@@ -113,3 +119,12 @@ B22|2026-11-18|generated lodging coordinates array passed directly to map point 
 B23|2026-11-24|desktop sidebar stayed expanded after link selection due to hover/focus|collapse on navigation, restore hover/keyboard expansion; V17
 B24|2026-11-24|live Supabase missing object returned HTTP 400 with embedded 404|normalize `NoSuchKey` envelope; V38
 B25|2026-11-24|VS Code backend terminal waited behind separate prep task|run prep or follow active API inside backend terminal; V15
+B26|2026-11-25|shared E2E signup bucket hid later trip flows behind 429|clear auth rate rows per test in dedicated single-worker DB; V4,V41
+B27|2026-11-25|migration subprocess timed out under concurrent local builds|60s subprocess + 75s test budget; V6
+B28|2026-11-25|same-query dedupe skipped clearing selected lodging|selected-value clear bypasses search dedupe; V20,V31
+B29|2026-12-01|Turbopack failed to resolve MapLibre's default worker URL|bundle worker via explicit URL; Chromium GeoJSON regression; V19
+B30|2026-12-01|orphaned local PostgreSQL child blocked cluster restart and API startup; trips returned 500|restart existing cluster and dev backend; verify PostgreSQL readiness, API health, and signed-in trips in Chrome; V15
+B31|2026-12-01|category markers lacked visible labels and used city-only fallbacks; zoom clipped saved stops|label category markers, prefer specific names/addresses, fit active day on demand; V27
+B32|2026-12-01|dark default style omitted POIs; detailed POI data starts at z14|OSM Bright default in both themes; city overview transit labels + empty trip starts at z14; V24
+B33|2026-12-01|trip filters hid native icons and replaced them with separately fetched dots|filter native POI layers in place; keep sprites and restore default filters; V27,V39
+B34|2026-12-01|daily stop opened with empty fields until a second click|load on expand, share per-page result, distinguish no match from errors; V26,V39

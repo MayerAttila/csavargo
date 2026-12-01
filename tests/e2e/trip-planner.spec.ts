@@ -1,9 +1,9 @@
 import { randomUUID } from "node:crypto";
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./fixtures";
 
 test("V25: the protected planner uses a calendar range on desktop and mobile", async ({ page, baseURL }) => {
   await page.route("**/api/trips/*/cover", (route) => route.fulfill({ json: { cover: null } }));
-  await page.route("https://*.mapbox.com/**", (route) => route.abort());
+  await page.route("https://*.geoapify.com/**", (route) => route.abort());
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/utazasok");
   await expect(page).toHaveURL(/\/belepes$/);
@@ -119,22 +119,25 @@ test("V26/V29: creates trips via the form, saves stops, and opens each card inde
   const hotel = { id: "hotel", name: "Pécsi Hotel", coordinates: [18.225, 46.074] };
   const guesthouse = { id: "guesthouse", name: "Pécsi Vendégház", coordinates: [18.222, 46.071] };
   const places = [{ id: "pecs", name: "Pécs", coordinates: [18.23, 46.07] }, ...dailyPlaces, hotel, guesthouse];
-  await page.route("https://*.mapbox.com/**", (route) => route.abort());
-  await page.route("https://api.mapbox.com/search/searchbox/v1/**", async (route) => {
+  await page.route("https://*.geoapify.com/**", (route) => route.abort());
+  const categoryRequests: string[] = [];
+  await page.route("**/api/maps/**", async (route) => {
     const url = new URL(route.request().url());
-    if (url.pathname.endsWith("/list/category")) {
-      await route.fulfill({ json: { listItems: [{ canonical_id: "parking_lot", name: "Parkoló" }] } });
+    if (/\/(category|categories)$/.test(url.pathname)) {
+      categoryRequests.push(url.pathname);
+      await route.abort();
       return;
     }
+    const body = route.request().postDataJSON();
     if (url.pathname.endsWith("/suggest")) {
-      const match = places.find(({ name }) => name === url.searchParams.get("q"));
-      await route.fulfill({ json: { suggestions: match ? [{ mapbox_id: match.id, name: match.name }] : [] } });
+      const match = places.find(({ name }) => name === body.query);
+      await route.fulfill({ json: { suggestions: match ? [{ place_id: match.id, name: match.name }] : [] } });
       return;
     }
-    const match = places.find(({ id }) => url.pathname.endsWith(`/${id}`))!;
+    const match = places.find(({ id }) => id === body.id)!;
     await route.fulfill({ json: { features: [{
       geometry: { type: "Point", coordinates: match.coordinates },
-      properties: { mapbox_id: match.id, name: match.name, full_address: `${match.name}, Pécs`,
+      properties: { place_id: match.id, name: match.name, full_address: `${match.name}, Pécs`,
         context: { place: { name: "Pécs" } }, poi_category: [match.id === "gallery" ? "Múzeum" : "Látnivaló"],
         metadata: { rating: 4.5, price_level: "$$", phone: "+3672123456", website: "https://example.test",
           open_hours: { periods: [{ open: { day: 1, time: "0900" }, close: { day: 1, time: "1700" } }] } } },
@@ -189,8 +192,9 @@ test("V26/V29: creates trips via the form, saves stops, and opens each card inde
   await expect(filters.getByRole("button", { name: "Összes" })).toHaveAttribute("aria-pressed", "true");
   await filters.getByRole("button", { name: "Továbbiak" }).click();
   await page.getByRole("combobox", { name: "Kategória" }).selectOption("parking_lot");
-  await expect(filters.getByRole("button", { name: "Parkoló" })).toBeVisible();
+  await expect(filters.getByRole("button", { name: "Parkolók" })).toBeVisible();
   await filters.getByRole("button", { name: "Összes" }).click();
+  expect(categoryRequests).toEqual([]);
   const list = page.getByRole("list", { name: "1. nap helyszínei" });
   for (const [index, { name }] of dailyPlaces.entries()) {
     await selectSearchResult("Látnivaló keresése", name);

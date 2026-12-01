@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./fixtures";
 import { readMail } from "./mailpit";
 
 test("V36/V37: owners can manage companions in the trip dialog and invited companions can view the itinerary", async ({ page, browser, baseURL, request }) => {
@@ -48,8 +48,8 @@ test("V36/V37: owners can manage companions in the trip dialog and invited compa
     expect((await friend.request.post(`/api/companions/${companion.id}/accept`, { headers })).status()).toBe(204);
     expect((await outsider.request.get(invitePath)).status()).toBe(404);
 
-    await page.route("https://*.mapbox.com/**", (route) => route.abort());
-    await friend.route("https://*.mapbox.com/**", (route) => route.abort());
+    await page.route("https://*.geoapify.com/**", (route) => route.abort());
+    await friend.route("https://*.geoapify.com/**", (route) => route.abort());
     await page.route("**/api/trips/*/cover", (route) => route.fulfill({ json: { cover } }));
     await friend.route("**/api/trip-invitations/*/cover", (route) => route.fulfill({ json: { cover } }));
     await page.goto(`/utazasok/${trip.slug}`);

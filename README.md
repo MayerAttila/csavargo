@@ -102,6 +102,7 @@ eltérő tesztpostaláda is megadható. A tesztadatbázis sebességkorlátjai é
 Brand: `#3B82F6` · Accent: `#10B981` · Light: `#F3F4F6` · Dark: `#222226`
 
 ## Architecture
+- [Geoapify keretek és üzemeltetés](docs/geoapify.md)
 - [System architecture](docs/architecture/system.md)
 - [Repository structure ADR](docs/decisions/001-repository-structure.md)
 
