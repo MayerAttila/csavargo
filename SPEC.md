@@ -14,6 +14,7 @@ I.web: `/belepes`, `/regisztracio`, `/elfelejtett-jelszo`, `/uj-jelszo`, `/email
 I.env: public auth origin; private backend URL; DB URL; auth secret; SMTP/Resend sender.
 I.map: `/terkep`; MapPoint `{id,label,coordinates:[longitude,latitude],address?,source?}`; controlled MapCanvas + camera commands; public `NEXT_PUBLIC_GEOAPIFY_MAP_KEY`.
 I.trip: `/utazasok` list; `/utazasok/uj` create; `/utazasok/:slug` planner; `GET/POST /api/trips`, `GET/PUT /api/trips/:slug` → account trips.
+I.trip-attachments: stop ticket → list/upload/download/delete via `/api/trips/:slug/attachments`; saved stop date + id.
 I.trip-edit: card edit → `/utazasok/:slug/szerkesztes`; versioned name, destination, date update.
 I.companions: `/utitarsak`; `GET/POST /api/companions`, `POST /api/companions/:id/accept`, `DELETE /api/companions/:id`.
 I.trip-invitations: owner `/utazasok/:slug/meghivasok`; recipient inbox on `/utazasok`; accepted read-only `/utazasok/megosztott/:id`; `/api/trips/:slug/invitations` & `/api/trip-invitations`.
@@ -46,12 +47,12 @@ V22: map host retains full panel width/height after vendor `.maplibregl-map` cla
 V23: selected place shows only provider-backed rating/hours/relative price/contact; missing → Hungarian no-data; safe HTTP(S) links; no invented prices/current-open state; sample lookup exact name + ≤500m, name/city query + proximity; cancel stale lookup; metadata memory-only.
 V24: default basemap keeps priority vector POI labels at city overview in both themes; map POI hit → named place selection + optional `onPlaceSelect`; custom point only on background; preserve feature coordinates; stable ids + existing-place reuse; map-place metadata match ≤100m; hover cursor + listeners disposed.
 V25: protected trip planner → inclusive valid date range; active-date points only; explicit add from search or POI; same place ≤1/date; manual reorder/remove; range edits preserve overlap + confirm dropping populated dates; destination change preserves stops; reload restores saved snapshot.
-V26: daily stops reorder via drag handle or keyboard; list + marker numbers follow order; expanding a stop loads details once per page; map POI preview loads on explicit request; no match distinct from error.
+V26: daily stops reorder via drag handle or keyboard; list + marker order match; stop expand or place select auto-loads shared details once/page; no match distinct from error.
 V27: trip category filters match vector POI class/subclass in place; original sprites/labels; detail zoom when needed; Összes restores original rules; numbered stops + fit current day; POI add explicit; selected card shares details with daily list.
 V28: plan read/write ! session owner; explicit save + version check; stale different snapshot → conflict; identical retry succeeds; save only place identity, coordinates, address, locality + calendar/order; live metadata memory-only.
 V29: ∀ account → multiple trips; per-owner stable unique slug; create retry idempotent; version scoped to trip; additive migration preserves old plan + order; foreign slug → 404.
 V30: trip cover lookup by name + proximity; Wikimedia Commons thumbnails from `thumb.wikimedia.org` & `upload.wikimedia.org`; credit + license visible; misses/errors → location pin; bounded destination cache; no paid API.
-V31: one optional lodging field on planner; map pick temporarily forces lodging filter, then restores prior filter; versioned save/reload/replace/remove; mapped lodging → dedicated marker + focus; development-only manual entry saves name + optional check-in/out without coordinates; daily stops/order/count independent; empty field keeps 8-day selector visible at 1440×900 & 390×844.
+V31: optional lodging field suggests accommodation only, biased to destination; map pick visible before selection, temporarily forces lodging filter; versioned save/reload/replace/remove; mapped lodging → marker + focus; dev manual entry supports name + times without coordinates; daily stops independent; empty field keeps 8-day selector visible at 1440×900 & 390×844.
 V32: new-trip destination selection displays canonical place label in field position; search reopens via change action; cancel preserves place; lodging field belongs to planner.
 V33: trip metadata edited from list; planner edits lodging + daily stops; metadata save preserves slug, lodging & in-range stops; dropping populated dates requires confirmation.
 V34: exact email request, rate-limited per account; one relationship per account pair; recipient-only accept; participant-only list/remove; acceptance appears for both; all registered accounts eligible.
@@ -59,9 +60,11 @@ V35: new companion request sends one React Email notification; retries/duplicate
 V36: owner invites accepted companions only; one invitation per trip + recipient; recipient-only accept/read; owner revoke or recipient decline/leave removes access; invite email once per creation; accepted recipient uses same card + read-only planner; trip companion count = accepted invitations; owner-only plan writes.
 V37: trip card planner link includes trip name + day/program counts; separate owner badge opens trip invitation dialog; picker lists eligible companions, disabled when empty.
 V38: Supabase avatar GET → missing for HTTP 404 or HTTP 400 + `NoSuchKey` + embedded 404; other failures propagate.
-V39: category/camera/day changes → zero Places API requests; place metadata → expand daily stop or explicit load; hidden map → no initial load, reuse after first visibility.
+V39: category/camera/day changes → zero Places API requests; metadata → planner selection/expand or explorer load button; hidden map → lazy init + reuse.
 V40: authenticated Geoapify proxy ! atomic shared rate + daily credit budget before dispatch; upstream 429 → shared cooldown; quota config fail closed; existing plans readable.
 V41: Geoapify/OSM attribution visible; counters/logs exclude queries, positions & access keys; rollout via provider fixtures. Legacy Mapbox storage rights separate.
+V42: owner-only stop files; ≤5 × 5 MiB per saved stop; reorder preserves files; saved stop removal deletes files atomically; download-only + no-store.
+V43: optional per-stop local `arrivalTime` (`HH:mm`); sort each day ascending, untimed last, ties stable; numbered map markers match daily list order.
 
 ## §T
 id|status|task|cites
@@ -90,6 +93,8 @@ T21|x|trip list, creation and slug planner; legacy migration + multi-trip browse
 T22|x|add companion requests + accepted list|V6,V12,V34,I.companions
 T23|x|implement Mapbox request reduction, quota proxy, verification & rollout guide|V19,V20,V23,V27,V28,V39,V40,V41,I.map,I.map-search
 T24|x|switch map rendering & search to MapLibre + Geoapify; preserve saved trips|V19,V20,V21,V22,V24,V27,V28,V39,V40,V41,I.map,I.map-search
+T25|x|ticket icon + private program attachments|V25,V26,V28,V42,I.trip-attachments
+T26|x|edit stop arrival times, persist with plan, renumber daily map|V25,V28,V43,I.trip
 
 ## §B
 id|date|cause|fix
@@ -128,3 +133,4 @@ B31|2026-12-01|category markers lacked visible labels and used city-only fallbac
 B32|2026-12-01|dark default style omitted POIs; detailed POI data starts at z14|OSM Bright default in both themes; city overview transit labels + empty trip starts at z14; V24
 B33|2026-12-01|trip filters hid native icons and replaced them with separately fetched dots|filter native POI layers in place; keep sprites and restore default filters; V27,V39
 B34|2026-12-01|daily stop opened with empty fields until a second click|load on expand, share per-page result, distinguish no match from errors; V26,V39
+B35|2026-12-02|stop time test matched trigger and input by same label|distinct action and field names; V43

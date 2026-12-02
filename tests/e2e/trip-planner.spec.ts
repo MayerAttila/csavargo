@@ -171,13 +171,14 @@ test("V26/V29: creates trips via the form, saves stops, and opens each card inde
   await expect(destination).toHaveText("Pécs");
   await page.getByLabel("Kezdő dátum").fill("2026-11-18");
   await page.getByLabel("Záró dátum").fill("2026-11-18");
-  const lodgingSearch = page.getByRole("combobox", { name: "Szállás keresése" });
+  const lodgingSearch = page.getByRole("combobox", { name: "Szállás neve" });
   await expect(lodgingSearch).toHaveCount(0);
   await page.getByRole("button", { name: "Utazás létrehozása", exact: true }).click();
   await expect(page).toHaveURL(/\/utazasok\/pecs-2026-11$/);
   await expect(lodgingSearch).toBeVisible();
-  await selectSearchResult("Szállás keresése", hotel.name);
   const lodging = page.getByRole("button", { name: "Szállás kiválasztása a térképen" });
+  await expect(lodging).toBeVisible();
+  await selectSearchResult("Szállás neve", hotel.name);
   const lodgingField = lodgingSearch;
   await expect(lodgingField).toHaveValue(hotel.name);
   const checkIn = page.getByLabel("Elfoglalható ettől");
@@ -197,7 +198,7 @@ test("V26/V29: creates trips via the form, saves stops, and opens each card inde
   expect(categoryRequests).toEqual([]);
   const list = page.getByRole("list", { name: "1. nap helyszínei" });
   for (const [index, { name }] of dailyPlaces.entries()) {
-    await selectSearchResult("Látnivaló keresése", name);
+    await selectSearchResult("Város, cím vagy látnivaló · legalább 3 karakter", name);
     await page.getByRole("button", { name: "Hozzáadás ehhez a naphoz" }).click();
     if (index === 0) {
       await expect(list.getByRole("listitem")).toHaveCount(1);
@@ -205,27 +206,29 @@ test("V26/V29: creates trips via the form, saves stops, and opens each card inde
     }
   }
   await expect(page.getByRole("button", { name: "Program hozzáadása" })).toHaveCount(0);
-  const views = page.getByRole("group", { name: "Helyek nézete" });
-  await views.getByRole("button", { name: "Lista nézet" }).click();
-  const placesView = page.getByRole("region", { name: "A nap helyei" });
-  await expect(placesView).toContainText("Széchenyi tér");
-  await expect(placesView).toContainText("Zsolnay Negyed");
-  await placesView.getByRole("button", { name: /Széchenyi tér/ }).click();
+  const workspace = page.getByRole("region", { name: "Helyek kiválasztása" });
+  await expect(workspace.getByRole("button", { name: /^(Térkép|Lista nézet)$/ })).toHaveCount(0);
+  const square = list.getByRole("button", { name: "Széchenyi tér", exact: true });
+  await square.click();
   const preview = page.getByRole("region", { name: "Kiválasztott hely" });
   await expect(preview).toContainText("Széchenyi tér");
   await expect(preview).toContainText("Pécs · Látnivaló");
   await expect(preview).toContainText("4,5 / 5");
   await expect(preview).toContainText("+3672123456");
   const addressLabel = await preview.getByText("Cím", { exact: true }).boundingBox();
-  const phoneLabel = await preview.getByText("Telefon", { exact: true }).boundingBox();
-  expect(phoneLabel!.x).toBeGreaterThan(addressLabel!.x);
-  expect(phoneLabel!.y).toBe(addressLabel!.y);
-  await expect(preview.getByRole("link", { name: "Hivatalos weboldal" })).toHaveAttribute("href", "https://example.test");
-  await views.getByRole("button", { name: "Térkép" }).click();
+  const hoursLabel = await preview.getByText("Nyitvatartás", { exact: true }).boundingBox();
+  const phoneNumber = await preview.getByText("+3672123456", { exact: true }).boundingBox();
+  const website = preview.getByRole("link", { name: "Hivatalos weboldal" });
+  expect(phoneNumber!.x).toBeGreaterThan(addressLabel!.x);
+  expect(hoursLabel!.x).toBeGreaterThan(addressLabel!.x);
+  expect(phoneNumber!.y).toBeGreaterThan(hoursLabel!.y);
+  await expect(website).toHaveAttribute("href", "https://example.test");
+  expect((await website.boundingBox())!.x).toBeLessThan(phoneNumber!.x);
+  await square.click();
   await expect(page.getByRole("region", { name: "Interaktív térkép" })).toBeVisible();
   const rows = list.getByRole("listitem");
   const handle = list.getByRole("button", { name: "Zsolnay Negyed átrendezése" });
-  await expect(handle).toHaveText("2");
+  await expect(handle).toHaveText("");
   await expect(handle.locator("svg")).toBeVisible();
   await list.scrollIntoViewIfNeeded();
   const from = (await handle.boundingBox())!;
@@ -268,15 +271,14 @@ test("V26/V29: creates trips via the form, saves stops, and opens each card inde
   await expect(lodgingField).toHaveValue(hotel.name);
   await expect(checkIn).toHaveValue("15:00");
   await expect(checkOut).toHaveValue("10:00");
-  await views.getByRole("button", { name: "Lista nézet" }).click();
   await lodging.click();
-  await expect(views.getByRole("button", { name: "Térkép", exact: true })).toHaveAttribute("aria-pressed", "true");
+  await expect(workspace.getByRole("region", { name: "Interaktív térkép" })).toBeVisible();
   await expect(lodging).toHaveAttribute("aria-pressed", "true");
   await lodging.click();
   await expect(rows.first()).toContainText("Széchenyi tér");
   await expect(rows.last()).toContainText("Zsolnay Negyed");
   await expect(save).toBeDisabled();
-  await selectSearchResult("Szállás keresése", guesthouse.name);
+  await selectSearchResult("Szállás neve", guesthouse.name);
   await expect(lodgingField).toHaveValue(guesthouse.name);
   await expect(checkIn).toHaveValue("");
   await expect(checkOut).toHaveValue("");
@@ -340,5 +342,5 @@ test("V26/V29: creates trips via the form, saves stops, and opens each card inde
   await expect(checkIn).toHaveCount(0);
   await expect(checkOut).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Kézi megadás" })).toHaveCount(0);
-  await expect(page.getByLabel("Szállás neve", { exact: true })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Szállás keresése" })).toHaveCount(0);
 });
