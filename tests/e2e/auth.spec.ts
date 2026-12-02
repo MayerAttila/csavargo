@@ -48,7 +48,7 @@ test("complete Hungarian email auth lifecycle", async ({ page, request, browser 
   await page.getByRole("button", { name: "Regisztráció", exact: true }).click();
   await expect(page).toHaveURL(/\/attekintes$/);
   await expect(page.getByRole("heading", { name: "Szia, Teszt Utazó!" })).toBeVisible();
-  await expect(page.getByRole("link", { name: "Első utazás létrehozása" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Első utazás létrehozása" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Megerősítő levél újraküldése" })).toHaveCount(0);
   await page.reload();
   await expect(page.getByRole("heading", { name: "Szia, Teszt Utazó!" })).toBeVisible();

@@ -65,9 +65,9 @@ test("V25: the protected planner uses a calendar range on desktop and mobile", a
   await departureMode.click();
   await departure.getByRole("button", { name: "Vonat", exact: true }).click();
   await departure.getByLabel("Távozás Ideje").fill("09:30");
-  const save = page.getByRole("button", { name: "Terv mentése" });
-  await save.click();
-  await expect(save).toBeDisabled();
+  await expect(page.getByRole("button", { name: "Terv mentése" })).toHaveCount(0);
+  await expect.poll(async () => (await (await page.request.get("/api/trips/pecs-2026-11")).json()).plan)
+    .toMatchObject({ arrival: { mode: "plane", time: "17:00" }, departure: { mode: "train", time: "09:30" } });
   await daySelector.getByRole("button", { name: /^1\. nap/ }).click();
   expect((await agenda.boundingBox())!.x).toBe((await settings.boundingBox())!.x);
   expect((await map.boundingBox())!.x).toBeGreaterThanOrEqual((await settings.boundingBox())!.x + (await settings.boundingBox())!.width);
@@ -150,8 +150,11 @@ test("V26/V29: creates trips via the form, saves stops, and opens each card inde
   expect(signup.ok()).toBe(true);
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/utazasok");
-  await page.getByRole("link", { name: "Utazás létrehozása" }).click();
-  await expect(page).toHaveURL(/\/utazasok\/uj$/);
+  const createTrip = page.getByRole("button", { name: "Utazás létrehozása", exact: true });
+  const newTrip = page.getByRole("dialog", { name: "Új utazás" });
+  await createTrip.click();
+  await expect(newTrip).toBeVisible();
+  await expect(page).toHaveURL(/\/utazasok$/);
 
   async function selectSearchResult(label: string, name: string) {
     const input = page.getByRole("combobox", { name: label });
@@ -161,19 +164,19 @@ test("V26/V29: creates trips via the form, saves stops, and opens each card inde
     await input.press("Enter");
   }
 
-  await selectSearchResult("Úti cél keresése", "Pécs");
+  await selectSearchResult("Település keresése", "Pécs");
   const destination = page.getByRole("button", { name: "Úti cél cseréje" });
   await expect(destination).toHaveText("Pécs");
-  await expect(page.getByRole("combobox", { name: /Úti cél/ })).toHaveCount(0);
+  await expect(page.getByRole("combobox", { name: /Település/ })).toHaveCount(0);
   await destination.click();
-  await expect(page.getByRole("combobox", { name: "Úti cél módosítása" })).toBeFocused();
+  await expect(page.getByRole("combobox", { name: "Település módosítása" })).toBeFocused();
   await page.getByRole("button", { name: "Mégse", exact: true }).click();
   await expect(destination).toHaveText("Pécs");
   await page.getByLabel("Kezdő dátum").fill("2026-11-18");
   await page.getByLabel("Záró dátum").fill("2026-11-18");
   const lodgingSearch = page.getByRole("combobox", { name: "Szállás neve" });
   await expect(lodgingSearch).toHaveCount(0);
-  await page.getByRole("button", { name: "Utazás létrehozása", exact: true }).click();
+  await newTrip.getByRole("button", { name: "Utazás létrehozása", exact: true }).click();
   await expect(page).toHaveURL(/\/utazasok\/pecs-2026-11$/);
   await expect(lodgingSearch).toBeVisible();
   const lodging = page.getByRole("button", { name: "Szállás kiválasztása a térképen" });
@@ -262,10 +265,10 @@ test("V26/V29: creates trips via the form, saves stops, and opens each card inde
   await place.click();
   await expect(details).toHaveCount(0);
 
-  const save = page.getByRole("button", { name: "Terv mentése", exact: true });
-  await expect(save).toBeEnabled();
-  await save.click();
-  await expect(page.getByText("Mentve a fiókodba", { exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Terv mentése", exact: true })).toHaveCount(0);
+  const savedPlan = async () => (await (await page.request.get("/api/trips/pecs-2026-11")).json()).plan;
+  await expect.poll(savedPlan).toMatchObject({ lodging: { label: hotel.name, checkInTime: "15:00", checkOutTime: "10:00" },
+    days: [{ stops: [{ label: "Zsolnay Negyed" }, { label: "Széchenyi tér" }] }] });
   await page.reload();
   await expect(page.getByRole("heading", { name: "Pécs", exact: true })).toBeVisible();
   await expect(lodgingField).toHaveValue(hotel.name);
@@ -284,8 +287,7 @@ test("V26/V29: creates trips via the form, saves stops, and opens each card inde
   await expect(checkOut).toHaveValue("");
   await checkIn.fill("16:00");
   await checkOut.fill("11:00");
-  await save.click();
-  await expect(save).toBeDisabled();
+  await expect.poll(savedPlan).toMatchObject({ lodging: { checkInTime: "16:00", checkOutTime: "11:00" } });
   await page.getByRole("link", { name: "Vissza az utazásokhoz" }).click();
   await page.getByRole("link", { name: "Utazás szerkesztése: Pécs" }).click();
   await page.getByLabel("Utazás neve", { exact: true }).fill("Pécsi hétvége");
@@ -299,12 +301,13 @@ test("V26/V29: creates trips via the form, saves stops, and opens each card inde
   await expect(cards.locator("img")).toHaveAttribute("src", photo.imageUrl);
   await expect(cards.getByRole("link", { name: photo.author })).toHaveAttribute("href", photo.sourceUrl);
   await expect(cards.getByRole("link", { name: photo.license })).toHaveAttribute("href", photo.licenseUrl);
-  await page.getByRole("link", { name: "Utazás létrehozása" }).press("Enter");
-  await selectSearchResult("Úti cél keresése", "Pécs");
+  await createTrip.press("Enter");
+  await expect(newTrip).toBeVisible();
+  await selectSearchResult("Település keresése", "Pécs");
   await expect(destination).toHaveText("Pécs");
   await page.getByLabel("Kezdő dátum").fill("2026-11-22");
   await page.getByLabel("Záró dátum").fill("2026-11-23");
-  await page.getByRole("button", { name: "Utazás létrehozása", exact: true }).click();
+  await newTrip.getByRole("button", { name: "Utazás létrehozása", exact: true }).click();
   await expect(page).toHaveURL(/\/utazasok\/pecs-2026-11-2$/);
   await expect(lodgingSearch).toBeVisible();
   await expect(page.getByText(/Ehhez a naphoz|Válassz egy helyet a térképen vagy a keresőből/)).toBeVisible();
