@@ -65,6 +65,7 @@ V40: authenticated Geoapify proxy ! atomic shared rate + daily credit budget bef
 V41: Geoapify/OSM attribution visible; counters/logs exclude queries, positions & access keys; rollout via provider fixtures. Legacy Mapbox storage rights separate.
 V42: owner-only stop files; ≤5 × 5 MiB per saved stop; reorder preserves files; saved stop removal deletes files atomically; download-only + no-store.
 V43: optional per-stop local `arrivalTime` (`HH:mm`); sort each day ascending, untimed last, ties stable; numbered map markers match daily list order.
+V44: `GET /api/trips/:slug` → saved trip + `attachmentStops` (`[]` if empty); trip `POST`/`PUT` → saved trip fields only.
 
 ## §T
 id|status|task|cites
@@ -134,3 +135,4 @@ B32|2026-12-01|dark default style omitted POIs; detailed POI data starts at z14|
 B33|2026-12-01|trip filters hid native icons and replaced them with separately fetched dots|filter native POI layers in place; keep sprites and restore default filters; V27,V39
 B34|2026-12-01|daily stop opened with empty fields until a second click|load on expand, share per-page result, distinguish no match from errors; V26,V39
 B35|2026-12-02|stop time test matched trigger and input by same label|distinct action and field names; V43
+B36|2026-12-02|trip tests equated detail GET with write response after attachment metadata added|assert GET metadata separately; V44

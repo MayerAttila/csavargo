@@ -16,7 +16,7 @@
     },
     {
       "label": "Run backend + frontend",
-      "dependsOn": ["Run backend", "Run frontend", "Run email preview"],
+      "dependsOn": ["Run backend", "Run frontend", "Run email preview", "Run Prisma Studio"],
       "dependsOrder": "parallel",
       "problemMatcher": []
     },
@@ -53,6 +53,19 @@
       "label": "Run email preview",
       "type": "shell",
       "command": "pnpm email:dev",
+      "options": { "cwd": "${workspaceFolder}/csavargo-api" },
+      "windows": {
+        "options": {
+          "env": { "Path": "${env:Path};${env:LOCALAPPDATA}\\pnpm" }
+        }
+      },
+      "problemMatcher": [],
+      "presentation": { "reveal": "silent", "panel": "dedicated" }
+    },
+    {
+      "label": "Run Prisma Studio",
+      "type": "shell",
+      "command": "pnpm exec prisma studio --port 5555 --browser none",
       "options": { "cwd": "${workspaceFolder}/csavargo-api" },
       "windows": {
         "options": {
