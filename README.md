@@ -9,7 +9,24 @@ Magyar nyelvű közös utazástervező: útitervek, térképes helyszínek, köl
 - [csavargo-web](https://github.com/MayerAttila/csavargo-web) – Next.js frontend
 - [csavargo-api](https://github.com/MayerAttila/csavargo-api) – Fastify backend
 
-## Local setup
+## Első indítás VS Code-ban
+
+Git és friss Node.js (npm-mel) szükséges. A fő repository mappáját nyisd meg.
+A privát almodulokhoz Git-hozzáférés kell.
+
+1. Ctrl+Shift+P → Tasks: Run Task → **Setup project**. Várd meg a sikeres befejezést.
+2. **Run backend + frontend**. A következő indításokhoz már elég ez a task.
+
+A setup terminálból is futtatható a `node scripts/setup.mjs` paranccsal.
+A hiányzó helyi fájlokat a mintákból készíti el, a meglévőket megtartja.
+Telepíti a projekt saját pnpm példányát és a függőségeket, generálja a Prisma klienst,
+majd alkalmazza a helyi adatbázis migrációit. Windows x64-en Docker Compose hiányában
+a .local könyvtárban PostgreSQL 17 és MailDev fut. Más rendszeren indítsd el előbb
+a Dockert Compose támogatással. A helyi postaláda http://127.0.0.1:8025 címen érhető el.
+A külső szolgáltatások kulcsait (térkép, OAuth, Supabase) külön kell megadni.
+A .local mappában adatbázis is van, törlésével elvesznek a helyi adatok.
+
+## Kézi indítás Dockerrel és globális pnpm-mel
 Klónozd a fő repositoryt a submodule-okkal (`git clone --recurse-submodules`), majd a gyökérkönyvtárban:
 
 ```bash

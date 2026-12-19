@@ -24,6 +24,8 @@ function run(command, args) {
 
 function postgresControl(data) {
   const version = readFileSync(join(data, "PG_VERSION"), "utf8").trim();
+  const bundled = join(root, ".local/pg17/node_modules/@embedded-postgres/windows-x64/native/bin/pg_ctl.exe");
+  if (version === "17" && existsSync(bundled)) return bundled;
   const installed = join(process.env.ProgramFiles ?? "C:\\Program Files", "PostgreSQL", version, "bin", "pg_ctl.exe");
   return existsSync(installed) ? installed : "pg_ctl";
 }
@@ -56,16 +58,18 @@ async function main() {
   const smtpPort = Number(process.env.SMTP_PORT ?? 1025);
   if (await listening(smtpHost, smtpPort)) return;
   const mailpit = join(root, ".local", "bin", "mailpit.exe");
-  if (native && existsSync(mailpit) && ["localhost", "127.0.0.1"].includes(smtpHost)) {
+  const maildev = join(root, ".local/mail/node_modules/maildev/bin/maildev");
+  const useNode = existsSync(maildev);
+  if (native && (useNode || existsSync(mailpit)) && ["localhost", "127.0.0.1"].includes(smtpHost)) {
     const log = openSync(join(root, ".local", "mailpit.log"), "a");
-    const child = spawn(mailpit, ["--listen", "127.0.0.1:8025", "--smtp", `127.0.0.1:${smtpPort}`], {
+    const child = spawn(useNode ? process.execPath : mailpit, useNode ? [maildev, "--ip", "127.0.0.1", "--web", "8025", "--smtp", String(smtpPort), "--hide-extensions", "STARTTLS"] : ["--listen", "127.0.0.1:8025", "--smtp", `127.0.0.1:${smtpPort}`], {
       cwd: root, windowsHide: true, detached: true, stdio: ["ignore", log, log],
     });
     closeSync(log);
     await new Promise((resolve, reject) => { child.once("spawn", resolve); child.once("error", reject); });
     child.unref();
     for (let attempt = 0; attempt < 20; attempt++) {
-      if (await listening(smtpHost, smtpPort)) { console.log("Mailpit ready: http://localhost:8025"); return; }
+      if (await listening(smtpHost, smtpPort)) { console.log("Local inbox ready: http://localhost:8025"); return; }
       await new Promise((resolve) => setTimeout(resolve, 250));
     }
   } else if (localDatabase && !native) {

@@ -2,35 +2,51 @@
   "version": "2.0.0",
   "tasks": [
     {
+      "label": "Setup project",
+      "type": "process",
+      "command": "node",
+      "args": [
+        "scripts/setup.mjs"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "problemMatcher": []
+    },
+    {
       "label": "Start local services",
-      "type": "shell",
-      "command": "pnpm dev:prepare",
-      "options": { "cwd": "${workspaceFolder}" },
-      "windows": {
-        "options": {
-          "env": { "Path": "${env:Path};${env:LOCALAPPDATA}\\pnpm" }
-        }
+      "type": "process",
+      "command": "node",
+      "options": {
+        "cwd": "${workspaceFolder}"
       },
       "problemMatcher": [],
-      "presentation": { "reveal": "silent", "panel": "dedicated" }
+      "presentation": {
+        "reveal": "silent",
+        "panel": "dedicated"
+      },
+      "args": [
+        "${workspaceFolder}/scripts/task.mjs",
+        "dev:prepare"
+      ]
     },
     {
       "label": "Run backend + frontend",
-      "dependsOn": ["Run backend", "Run frontend", "Run email preview", "Run Prisma Studio"],
+      "dependsOn": [
+        "Run backend",
+        "Run frontend",
+        "Run email preview",
+        "Run Prisma Studio"
+      ],
       "dependsOrder": "parallel",
       "problemMatcher": []
     },
     {
       "label": "Run backend",
-      "type": "shell",
-      "command": "pnpm dev:backend",
+      "type": "process",
+      "command": "node",
       "options": {
         "cwd": "${workspaceFolder}"
-      },
-      "windows": {
-        "options": {
-          "env": { "Path": "${env:Path};${env:LOCALAPPDATA}\\pnpm" }
-        }
       },
       "problemMatcher": [],
       "presentation": {
@@ -38,61 +54,87 @@
         "focus": true,
         "panel": "dedicated",
         "group": "csavargo-dev"
-      }
+      },
+      "args": [
+        "${workspaceFolder}/scripts/task.mjs",
+        "dev:backend"
+      ]
     },
     {
       "label": "Backend napló",
       "type": "process",
       "command": "node",
-      "args": ["scripts/dev-backend.mjs", "--logs-only"],
-      "options": { "cwd": "${workspaceFolder}" },
+      "args": [
+        "scripts/dev-backend.mjs",
+        "--logs-only"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
       "problemMatcher": [],
-      "presentation": { "reveal": "always", "focus": true, "panel": "dedicated" }
+      "presentation": {
+        "reveal": "always",
+        "focus": true,
+        "panel": "dedicated"
+      }
     },
     {
       "label": "Run email preview",
-      "type": "shell",
-      "command": "pnpm email:dev",
-      "options": { "cwd": "${workspaceFolder}/csavargo-api" },
-      "windows": {
-        "options": {
-          "env": { "Path": "${env:Path};${env:LOCALAPPDATA}\\pnpm" }
-        }
+      "type": "process",
+      "command": "node",
+      "options": {
+        "cwd": "${workspaceFolder}/csavargo-api"
       },
       "problemMatcher": [],
-      "presentation": { "reveal": "silent", "panel": "dedicated" }
+      "presentation": {
+        "reveal": "silent",
+        "panel": "dedicated"
+      },
+      "args": [
+        "${workspaceFolder}/scripts/task.mjs",
+        "email:dev"
+      ]
     },
     {
       "label": "Run Prisma Studio",
-      "type": "shell",
-      "command": "pnpm exec prisma studio --port 5555 --browser none",
-      "options": { "cwd": "${workspaceFolder}/csavargo-api" },
-      "windows": {
-        "options": {
-          "env": { "Path": "${env:Path};${env:LOCALAPPDATA}\\pnpm" }
-        }
+      "type": "process",
+      "command": "node",
+      "options": {
+        "cwd": "${workspaceFolder}/csavargo-api"
       },
       "problemMatcher": [],
-      "presentation": { "reveal": "silent", "panel": "dedicated" }
+      "presentation": {
+        "reveal": "silent",
+        "panel": "dedicated"
+      },
+      "args": [
+        "${workspaceFolder}/scripts/task.mjs",
+        "exec",
+        "prisma",
+        "studio",
+        "--port",
+        "5555",
+        "--browser",
+        "none"
+      ]
     },
     {
       "label": "Run frontend",
-      "type": "shell",
-      "command": "pnpm dev",
+      "type": "process",
+      "command": "node",
       "options": {
         "cwd": "${workspaceFolder}/csavargo-web"
-      },
-      "windows": {
-        "options": {
-          "env": { "Path": "${env:Path};${env:LOCALAPPDATA}\\pnpm" }
-        }
       },
       "problemMatcher": [],
       "presentation": {
         "reveal": "always",
         "panel": "dedicated",
         "group": "csavargo-dev"
-      }
+      },
+      "args": [
+        "${workspaceFolder}/scripts/task.mjs",
+        "dev"
+      ]
     }
   ]
 }
